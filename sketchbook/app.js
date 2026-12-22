@@ -1,8 +1,8 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s),many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),rand=Math.random
 const projects=[
-['Service Robot','M52 86Q48 67 67 66H133Q152 67 148 86L141 111Q139 125 120 126H80Q61 125 59 111ZM80 67V56M120 67V56M61 56Q48 54 49 30Q50 8 74 8H126Q150 8 151 30Q152 54 139 56Z M62 34Q60 20 74 20H126Q141 20 138 34T122 45H78Q63 46 62 34ZM82 28v10m2-10v10m32-10v10m2-10v10M49 25h-8v17h9m101-17h8v17h-9M52 76Q29 70 29 96l-1 25 18 1 5-30M148 76Q171 70 171 96l1 25-18 1-5-30M83 80h34v22H83ZM90 90h5l4-5 5 11 4-6h4M20 15v17m-8-9h16m144 34h15m-8-8v16','A humanoid service robot concept. I’m exploring how a simple face, a speaker and a clear gesture could help the robot welcome someone and offer directions.'],
+['Graphic Design','M24 22L141 11L152 117L34 126ZM38 34L130 26L135 74L43 82ZM43 78L66 53L88 69L109 42L135 65M54 46a6 6 0 1 0 12 0a6 6 0 1 0-12 0M46 94L136 85M48 105L101 100M158 96L174 23L186 26L170 99L160 114ZM158 96L170 99M171 33L184 36','A collection of illustrated posters.'],
 ['Smart Glasses','M14 57Q62 36 98 59Q119 54 174 69L172 81Q163 82 159 105Q156 122 125 115Q104 110 102 86Q95 73 87 84Q81 110 54 105T26 73L15 70ZM32 63Q55 53 82 65Q83 105 52 99Q34 96 32 63ZM110 73Q130 69 156 78Q154 115 129 109Q109 107 110 73ZM14 57L76 21Q86 16 110 37L105 42Q85 27 79 33L53 48M174 69L191 30Q190 21 160 19L159 26Q186 26 176 39L160 65M25 52L25 28H9M166 91L185 115H195M128 24q15 10 0 19m7-26q22 17 0 33','A wearable electronics prototype. My focus is the audio path, from a small amplifier to a single speaker, and how those components fit into a glasses frame.'],
-['Blender Studies','M14 93Q35 82 53 96T94 96T139 96T187 93M21 109q17-11 35 0t36 0t36 0t36 0M32 83L167 75L143 95M57 93L32 83M95 78L92 8L115 16L93 22M86 21Q53 49 44 75Q69 59 86 68ZM102 27Q135 42 150 70L103 68Q119 47 102 27ZM25 30q9-4 13 3 5-9 13-7M143 20q9-4 13 3 5-9 13-7M69 125l32-2m34-3h20','A collection of 3D modeling studies. I use front, side and back views to plan the silhouette before building a model in Blender. A sailing ship is one of my scene ideas.']]
+['Blender Design','M100 8L159 39L158 100L100 129L41 99L40 39ZM40 39L100 69L159 39M100 69V129M70 24L129 54V113M70 113V54L129 24M41 69L100 99L158 69M18 31H30M24 25V37M169 80H187M178 71V89','Character, product and architectural design in Blender.']]
 const sketch=i=>'<svg class="sketch" viewBox="0 0 200 136"><path d="'+projects[i][1]+'"/></svg>'
 function floor(){
 let p='<svg viewBox="0 0 1600 350" preserveAspectRatio="none" stroke="#37342e" fill="none"><path d="M0 2H1600M0 6H1600"/>'
@@ -24,13 +24,13 @@ function show(html){stopTour();modal.scrollTop=0;$('#details').innerHTML=html;mo
 
 $('#close').onclick=()=>modal.close()
 modal.onclick=e=>{if(e.target===modal)modal.close()}
-$('#menu').onclick=()=>show('<div class="navigation">'+['Home','The Gallery','Graphic designs','The Studio','Spoken Languages','Technical Skills','Contact Us'].map((t,i)=>'<button onclick="go('+[0,2,4,6,7,8,10][i]+')">'+t+'</button>').join('')+'<button onclick="toolkit()">My tools</button></div>')
+$('#menu').onclick=()=>show('<div class="navigation">'+['Home','The Gallery','Graphic Design','Blender Design','The Studio','Spoken Languages','Technical Skills','Contact Us'].map((t,i)=>'<button onclick="go('+[0,2,4,5,7,8,9,11][i]+')">'+t+'</button>').join('')+'<button onclick="toolkit()">My tools</button></div>')
 $('#home').onclick=()=>{playing=!reduce;if(step===0)scheduleTour();else go(0,true)}
-$('.person').onclick=()=>go(6)
+$('.person').onclick=()=>go(7)
 let ctx,enabled=false
-function tone(n){if(!enabled)return;let osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=[330,392,494,523,587,659,784,880,988,880,784][n];gain.gain.value=.07;gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.75);osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.8)}
+function tone(n){if(!enabled)return;let osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=[330,392,494,523,587,622,659,784,880,988,880,784][n];gain.gain.value=.07;gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.75);osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.8)}
 sound.onclick=()=>{ctx??=new AudioContext();ctx.resume();enabled=!enabled;sound.setAttribute('aria-pressed',enabled);$('#waves').setAttribute('d',enabled?'M21 12q4 4 0 8m4-12q8 8 0 16':'M21 13l7 7m0-7-7 7');tone(step)}
-const sequence=['intro','hall','gallery','hall','prints','hall','studio','spoken','technical','hall','sky'],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
+const sequence=['intro','hall','gallery','hall','prints','blender','hall','studio','spoken','technical','hall','sky'],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 let step=0,busy=false
 function labels(){
 back.hidden=!step;next.hidden=step===sequence.length-1
@@ -49,7 +49,7 @@ const options={duration:reduce?1:630,easing:'cubic-bezier(.55,.02,.35,1)',fill:'
 await prev.animate([{opacity:1,transform:'none'},{transform:enter?'scale(4)':forward?'scale(1.95) translateX(-23%)':'scale(.42)',opacity:0}],options).finished
 prev.hidden=true;door.classList.remove('open')
 if(sequence[n]==='hall'){const room=sequence.slice(0,n).filter(x=>x==='hall').length;$('h1').textContent=['THE GALLERY','PRINT ROOM','THE STUDIO','CONTACT US'][room];$('.wood').innerHTML='<b>'+sketch(room%3)+'</b><b>'+sketch((room+1)%3)+'</b>'}
-step=n;dest.hidden=false;labels()
+step=n;dest.hidden=false;labels();syncGallery()
 await dest.animate([{opacity:0,transform:forward?'translateX('+(sequence[n]==='hall'?'-24%':'0')+') scale(.4)':'scale(2)'},{opacity:1,transform:'none'}],options).finished
 dest.getAnimations().forEach(a=>a.cancel());busy=false;scheduleTour()
 }
@@ -62,15 +62,17 @@ onkeydown=e=>{if(modal.open)return;if(['ArrowDown','ArrowRight','PageDown'].incl
 $('#studio').onpointermove=e=>{e.currentTarget.style.setProperty('--x',e.clientX+'px');e.currentTarget.style.setProperty('--y',e.clientY+'px')}
 
 const toolsUsed=[
- ['Robotics','Facial expressions, movement and audio','I sketch the face and gestures together. A slight head tilt can change how a greeting feels.'],
+ ['Graphics','Typography, colour and layout','Orbit, Drift and Echo explore how simple shapes and lettering can suggest movement.'],
  ['Electronics','ESP32, amplification and sensors','With smart glasses, I test the sound on the bench before fitting the speaker and wiring into the frame.'],
- ['3D modeling','Blender and reference sketches','I start with a simple silhouette and check it from several angles before adding details like rigging.']
+ ['3D modeling','Blender and reference sketches','I start with a simple silhouette and check it from several angles before adding textures and lighting.']
 ]
 function toolkit(i=0){
  const tool=toolsUsed[i]
  show('<h2>My tools</h2><div class="skills">'+many(3,j=>'<button aria-pressed="'+(j===i)+'" onclick="toolkit('+j+')">'+toolsUsed[j][0]+'</button>')+'</div>'+sketch(i)+'<strong>'+tool[1]+'</strong><p>'+tool[2]+'</p><button class="view" onclick="project('+i+')">View '+projects[i][0]+'</button>')
 }
 function project(i){
+ if(i===0)return go(4)
+ if(i===2)return go(5)
  show(sketch(i)+'<h2>'+projects[i][0]+'</h2><p>'+projects[i][2]+'</p><div class="switcher"><button onclick="toolkit('+i+')">Tools used</button><button onclick="project('+(i+1)%3+')">Next project</button></div>')
 }
 const theme=$('#theme')
@@ -80,7 +82,7 @@ function scheduleTour(){
  const active=playing&&!document.hidden&&!modal.open
  
  if(!active||busy)return
- const duration=[10500,3400,9500,3400,10500,3400,9000,8500,11000,3400,15000][step]
+ const duration=[10500,3400,9500,3400,10500,15500,3400,9000,8500,11000,3400,15000][step]
  timer=setTimeout(()=>{if(playing&&!document.hidden&&!modal.open)go((step+1)%sequence.length,true)},duration)
 }
 function stopTour(){playing=false;scheduleTour()}
@@ -98,3 +100,43 @@ try{setTheme(localStorage.getItem('rp-night')==='true')}catch{}
 scheduleTour()
 
 $('#reach').onclick=stopTour
+
+const renders=[
+ ['character.webp','The wizard and the owl','Character modelling','A bespectacled wizard holding a white owl'],
+ ['jewellery.webp','Jewellery collection','Product visualisation','Gold, pearl and gemstone jewellery arranged on cream display stands'],
+ ['stadium.webp','Stadium architecture','Architectural modelling','Blender viewport showing the stadium roof, stands and exterior structure']
+]
+let featured=0,rotateTimer
+$('#frames').innerHTML=renders.map(([file,title,category,alt],i)=>
+ '<button class="render" aria-label="Enlarge '+title+'" onclick="inspectRender('+i+')"><img src="'+file+'" alt="'+alt+'"></button>').join('')
+$('#choices').innerHTML=renders.map(([file,title,category],i)=>
+ '<button onclick="selectRender('+i+')" aria-label="'+title+'">'+['Character','Jewellery','Stadium'][i]+'</button>').join('')
+function displayRender(i){
+ featured=i
+ all('.render').forEach((card,n)=>{
+  const position=(n-i+3)%3
+  card.dataset.position=position
+  card.disabled=position!==0
+  card.setAttribute('aria-hidden',position!==0)
+ })
+ all('#choices button').forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
+ $('#caption').textContent=renders[i][1]
+}
+function syncGallery(){
+ clearInterval(rotateTimer)
+ if(sequence[step]!=='blender')return
+ displayRender(0)
+ if(!reduce)rotateTimer=setInterval(()=>{
+  if(!document.hidden&&!modal.open)displayRender((featured+1)%3)
+ },5450)
+}
+function selectRender(i){
+ stopTour()
+ clearInterval(rotateTimer)
+ displayRender(i)
+}
+function inspectRender(i){
+ selectRender(i)
+ const [file,title,category,alt]=renders[i]
+ show('<div class="largeRender"><img src="'+file+'" alt="'+alt+'"><h2>'+title+'</h2><p>'+category+'</p><div class="switcher"><button onclick="inspectRender('+(i+2)%3+')">Previous</button><button onclick="inspectRender('+(i+1)%3+')">Next image</button></div></div>')
+}

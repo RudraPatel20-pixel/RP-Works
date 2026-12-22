@@ -1,12 +1,14 @@
 # Rudra Patel | Sketchbook portfolio
 
-An illustrated walk through my robotics, electronics, graphic design and Blender projects. The tour plays automatically. Scroll, swipe or use the arrow keys to take control. Select the RP monogram to restart.
+An illustrated walk through my smart glasses, graphic design and Blender projects. The tour plays automatically. Scroll, swipe or use the arrow keys to take control. Select the RP monogram to restart.
 
 ## Local preview
 
-Run `python -m http.server 8000` from the repository root and open http://localhost:8000. No build step is required.
+Run `python -m http.server 8000` from the sketchbook folder and open http://localhost:8000. No build step is required.
 
 ## Hosting
+
+[Visit the live portfolio](https://rudrapatel20-pixel.github.io/RP-Works/sketchbook/)
 
 The site uses relative asset paths. To use GitHub Pages, select the main branch and root folder as the publishing source in the repository's Pages settings.
 
