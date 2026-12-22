@@ -1,0 +1,62 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Rudra Patel | Sketchbook Portfolio</title>
+<link rel=stylesheet href=style.css>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/></filter>
+<pattern id="shade" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0" stroke="#242320" stroke-width="2"/></pattern>
+</defs></svg>
+<header><button id=home aria-label="Rudra Patel, home">RP<span>.</span></button><div><button id=write aria-label="Send a message" title="Send a message" onclick="contact()"><svg viewBox="0 0 32 32"><path d="M3 7L29 6L29 25L3 26ZM3 8L16 18L29 7M4 25L12 16M28 24L20 15"/></svg></button><button id=theme aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M23 26A13 13 0 0 1 11 4Q9 20 27 20Z"/></svg></button><button id=sound aria-label="Toggle sound" aria-pressed=false><svg viewBox="0 0 32 32"><path d="M3 13h5l8-7v20l-8-7H3Z"/><path id=waves d="M21 13l7 7m0-7-7 7"/></svg></button><button id=menu aria-label="Open menu"><svg viewBox="0 0 32 32"><path d="M4 9L28 8M5 16h22M4 24l24-1"/></svg></button></div></header>
+<main>
+<section id=intro>
+<div class=room></div>
+<div class=art>
+<svg class=marks viewBox="0 0 1100 560" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g filter="url(#ink)">
+<g class=plane><path stroke-dasharray="7 9" stroke-width="2" d="M-115 245C-32 256 48 109 6 91C-35 72 -32 167 101 97"/>
+<path fill="#fcfaf3" d="M77 81L191 38L135 126L119 100L104 112L104 92Z"/><path fill="url(#shade)" d="M104 112V92L191 38L119 100Z"/></g>
+<path d="M260 140l-24-33m40 23-4-25m-23 50-26-9M916 127l14-30m2 41 28-21m-19 39 22-4"/>
+<path d="M814 54q23 2 24-27 2 27 23 26-21 2-23 28-3-26-24-27ZM1060 294q20-2 21-30 0 27 22 30-20 0-22 28-2-26-21-28ZM30 353q24-3 27-38 0 35 27 38-26 1-27 37-4-35-27-37Z"/>
+<path d="M73 211h24m-12-13v25m884 173h23m-11-12v24M323 61h14m-6-8v15"/>
+<g transform="translate(190 383) rotate(-12)"><path d="M22 0L0 19l21 16m50-35 21 18-21 17M56-10 35 46" stroke-width="5"/></g>
+<path d="M730 415q76-3 149-15M756 421l91-9" stroke-width="2"/>
+</g></svg>
+<div class=hey>Hey, I'm</div>
+<svg id=name viewBox="-18 -12 874 194" role=img aria-label="Rudra"><defs>
+<path id=r fill-rule="evenodd" d="M0 3L76 1Q147-1 144 57Q143 91 111 102L154 163L94 164L58 111H51L52 164L2 162Z M50 41L51 76L73 75Q94 74 94 57Q93 39 72 41Z"/>
+<g id=letters fill-rule="evenodd"><use href="#r" transform="rotate(-3 80 80)"/>
+<path d="M167 0L218 1L218 95Q218 122 241 122Q265 122 264 94L263 0L314 1L315 98Q315 166 240 166Q168 166 168 101Z"/>
+<path d="M335 0L401 0Q494 0 492 83Q489 165 403 163L334 164Z M386 43V120H400Q439 120 439 81Q439 43 400 43Z"/>
+<use href="#r" transform="translate(507 0) rotate(2 75 88)"/>
+<path transform="rotate(3 749 80)" d="M664 163L719 1L781 0L839 161L784 164L775 137H722L714 164Z M732 101H765L748 46Z"/></g></defs>
+<g stroke="#252421" stroke-linejoin="round" filter="url(#ink)">
+<use href="#letters" transform="translate(-8 9)" fill="url(#shade)" stroke-width="4"/>
+<use href="#letters" transform="translate(1 -2)" fill="none" stroke-width="2"/>
+<use href="#letters" fill="#faf8ef" stroke-width="4.6"/></g></svg>
+<div class=role><span>Creative Developer</span><span>Robot Builder</span><span>3D Artist</span></div>
+<button class=person aria-label="Meet Rudra"><img src="avatar.png" alt="Illustrated Rudra Patel waving"></button>
+</div>
+</section>
+<section id=hall hidden><div class=room></div><div class=frame><h1></h1><button id=door aria-label="Open door"><span class=wood></span></button><svg viewBox="0 0 600 180" class=arrows><path d="M15 51Q95 50 145 126l-25-11m25 11-4-28M585 51Q505 50 455 126l25-11m-25 11 4-28"/></svg></div></section>
+<section id=gallery hidden><div class=skyline></div><h2>Selected work</h2><div class=posters></div></section>
+<section id=prints hidden><article><h2>Graphic designs</h2><div id=wall></div></article></section>
+<section id=studio hidden><div class=photos></div><article><img src=avatar.png alt=""><div><h2>Rudra Patel</h2><p>I like building things that move, from robots on my desk to scenes in Blender.</p><p>My sketchbook is where I work out how the pieces fit together.</p><div class=languages>Languages <span>English · Hindi · Gujarati</span></div><div class="studioLinks"><button class="toolkit" onclick="languages()">Languages &amp; skills</button><button class="toolkit" onclick="toolkit()">My tools</button></div></div></article></section>
+<section hidden id="spoken" class="feature">
+<article><h2>Spoken Languages</h2>
+<div class="talk">
+<div><strong>Hello!</strong><span>English</span></div>
+<div><strong lang="hi">नमस्ते!</strong><span>Hindi</span></div>
+<div><strong lang="gu">નમસ્તે!</strong><span>Gujarati</span></div>
+</div>
+<div class="speaker"><img src="avatar.png" alt=""></div>
+</article></section>
+<section hidden id="technical" class="feature">
+<article><h2>Technical Skills</h2>
+<div class="notebook">
+<div><svg viewBox="0 0 100 80"><path d="M10 10L88 8L90 60H9ZM40 60L34 72H67L61 60M32 25L21 35L32 45M66 24L78 34L67 45M54 19L44 51"/></svg><div><h3>Programming</h3><span>Python, JavaScript</span></div></div>
+<div><svg viewBox="0 0 100 80"><path d="M5 11L93 8L95 70H6ZM6 25L93 23M15 18h1m8 0h1m8 0h1M16 34H42V60H16ZM51 35H84M51 45H78M51 56H69"/></svg><div><h3>Web Development</h3><span>HTML, CSS, React</span></div></div>
+<div><svg viewBox="0 0 100 80"><path d="M50 4L85 22V58L50 76L15 58V22ZM15 22L50 40L85 22M50 40V76M32 14L68 31V66M32 66V31L68 14M15 40L50 58L85 40"/></svg><div><h3>3D Design</h3><span>Blender</span></div></div>
+</div></article></section>
+<section id=sky hidden><svg class=fly viewBox="0 0 120 94"><path d="M2 43L116 2L58 91L44 64L27 77V55Z" fill="#fffdf6" stroke="#252421" stroke-width="3"/><path d="M27 77V55L116 2L44 64Z" fill="url(#shade)" stroke="#252421" stroke-width="2"/></svg><div class=clouds></div><article><h2>Contact Us</h2><p>Have a project in mind?</p><address id="reach"><a href="mailto:25bt04098@gsfcuniversity.ac.in"><b>Email</b>25bt04098@gsfcuniversity.ac.in</a><a href="tel:+918320694975"><b>Call</b>+91 8320694975</a></address><button onclick="contact()">Write to Rudra</button><button class=restart onclick="go(0)">Back to the start</button></article></section>
+</main>
+<footer><button id=back>Back</button><button id=next></button></footer>
+<dialog><button id=close aria-label="Close">×</button><div id=details></div></dialog>
+<script src=app.js></script><script src=prints.js></script></html>
