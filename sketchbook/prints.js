@@ -12,6 +12,7 @@ function printArt(i){
 }
 $('#wall').innerHTML=many(3,i=>'<button aria-label="View '+prints[i][0]+' poster" onclick="enlarge('+i+')">'+printArt(i)+'</button>')
 function enlarge(i){
+ printIndex=i
  show('<div class="printview">'+printArt(i)+'<p>'+prints[i][1]+'</p><div class="switcher"><button onclick="enlarge('+(i+2)%3+')">Previous</button><button onclick="enlarge('+(i+1)%3+')">Next print</button></div></div>')
 }
 function languages(){

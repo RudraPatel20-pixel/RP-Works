@@ -211,3 +211,42 @@ dialog:has(.largeRender){width:min(92vw,1060px);padding:40px 24px 14px}
 @media(max-aspect-ratio:4/5){.frames{height:min(37vh,72vw);width:74vw}.render img{max-width:70vw}.render[data-position="1"]{transform:translate(11%,0) rotate(8deg) scale(.9)}.render[data-position="2"]{transform:translate(-11%,0) rotate(-8deg) scale(.9)}}
 @media(max-height:510px){.frames{height:32vh;margin:3vh auto 1vh}#blender h2{font-size:26px}.caption{font-size:21px}#choices{margin:0}.largeRender img{max-height:39dvh}}
 @media(prefers-reduced-motion:reduce){.render:after{display:none}}
+#back.returnGallery{position:relative;left:auto;font:clamp(18px,2.8vh,24px) pen;transform:rotate(-1deg)}
+#back.returnGallery:hover{transform:rotate(1deg) scale(1.04)}
+#wall button{cursor:zoom-in;transition:transform .4s ease,box-shadow .35s ease}
+#wall button:is(:hover,:focus-visible){box-shadow:0 16px 25px #35271933;transform:translateY(-10px) rotate(0) scale(1.06)}
+#choices button{display:flex;align-items:center;gap:8px;transition:opacity .3s,transform .3s}
+#choices img{width:clamp(40px,6.5vh,68px);height:clamp(30px,4.8vh,49px);object-fit:cover;border:1px solid;padding:2px;background:#fffdf6}
+.night #choices img{filter:hue-rotate(-180deg) invert(1)}
+#choices button[aria-pressed=false]{opacity:.68}
+#choices button:hover{opacity:1}
+#blender .frames{height:min(40vh,49vw);perspective:1250px}
+#blender .render{transform-origin:50% 80%;transition:transform .85s cubic-bezier(.21,.78,.29,1),opacity .6s,box-shadow .6s}
+#blender .render[data-position="0"]{box-shadow:0 12px 22px #27180740}
+#blender .render[data-position="1"]{transform:translateX(26%) rotate(11deg) rotateY(-14deg) scale(.78)}
+#blender .render[data-position="2"]{transform:translateX(-26%) rotate(-11deg) rotateY(14deg) scale(.78)}
+#blender .render:disabled{opacity:.55}
+@media(max-aspect-ratio:4/5){
+ #choices button{flex-direction:column;gap:2px;font-size:18px}
+ #choices img{width:62px;height:41px}
+ #blender .frames{height:min(34vh,66vw)}
+ #blender .render[data-position="1"]{transform:translateX(13%) rotate(10deg) scale(.86)}
+ #blender .render[data-position="2"]{transform:translateX(-13%) rotate(-10deg) scale(.86)}
+}
+@media(max-height:570px){#choices img{display:none}#blender .frames{height:30vh;margin:3vh auto 1vh}#back.returnGallery{padding:1px 10px}}
+@media(prefers-reduced-motion:no-preference){
+ #wall button{animation:hang .78s cubic-bezier(.2,.85,.22,1.12) backwards;transform-origin:top center}
+ #wall button:nth-child(2){animation-delay:.13s}
+ #wall button:nth-child(3){animation-delay:.26s}
+ @keyframes hang{0%{opacity:0;translate:0 -55px;rotate:-10deg}65%{rotate:4deg}100%{opacity:1;translate:0 0;rotate:0deg}}
+ #wall button:first-child .print g,.printview .print g[transform]{transform-origin:180px 216px;transform-box:view-box;animation:orbitTilt 6s ease-in-out infinite alternate}
+ @keyframes orbitTilt{from{rotate:-9deg}to{rotate:9deg}}
+ #wall button:nth-child(2) circle{animation:sunrise 1.6s .25s ease-out backwards}
+ @keyframes sunrise{from{translate:0 120px;opacity:.25}to{translate:0 0;opacity:1}}
+ #wall button:last-child g path{stroke-dasharray:800;animation:traceWave 1.75s .4s backwards}
+ @keyframes traceWave{from{stroke-dashoffset:800}to{stroke-dashoffset:0}}
+ #blender .frames{animation:openStack .8s ease-out}
+ @keyframes openStack{from{opacity:0;transform:translateY(42px) rotate(-5deg) scale(.84)}to{opacity:1;transform:none}}
+ .largeRender img,.printview .print{animation:unfold .46s cubic-bezier(.17,.76,.29,1)}
+ @keyframes unfold{from{opacity:0;transform:perspective(900px) rotateY(-12deg) scale(.93)}to{opacity:1;transform:none}}
+}

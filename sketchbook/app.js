@@ -24,16 +24,21 @@ function show(html){stopTour();modal.scrollTop=0;$('#details').innerHTML=html;mo
 
 $('#close').onclick=()=>modal.close()
 modal.onclick=e=>{if(e.target===modal)modal.close()}
-$('#menu').onclick=()=>show('<div class="navigation">'+['Home','The Gallery','Graphic Design','Blender Design','The Studio','Spoken Languages','Technical Skills','Contact Us'].map((t,i)=>'<button onclick="go('+[0,2,4,5,7,8,9,11][i]+')">'+t+'</button>').join('')+'<button onclick="toolkit()">My tools</button></div>')
+$('#menu').onclick=()=>show('<div class="navigation">'+['Home','The Gallery','Graphic Design','Blender Design','The Studio','Spoken Languages','Technical Skills','Contact Us'].map((t,i)=>'<button onclick="go('+[0,2,9,10,4,5,6,8][i]+')">'+t+'</button>').join('')+'<button onclick="toolkit()">My tools</button></div>')
 $('#home').onclick=()=>{playing=!reduce;if(step===0)scheduleTour();else go(0,true)}
-$('.person').onclick=()=>go(7)
+$('.person').onclick=()=>go(4)
 let ctx,enabled=false
 function tone(n){if(!enabled)return;let osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=[330,392,494,523,587,622,659,784,880,988,880,784][n];gain.gain.value=.07;gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.75);osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.8)}
 sound.onclick=()=>{ctx??=new AudioContext();ctx.resume();enabled=!enabled;sound.setAttribute('aria-pressed',enabled);$('#waves').setAttribute('d',enabled?'M21 12q4 4 0 8m4-12q8 8 0 16':'M21 13l7 7m0-7-7 7');tone(step)}
-const sequence=['intro','hall','gallery','hall','prints','blender','hall','studio','spoken','technical','hall','sky'],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
-let step=0,busy=false
+const tourScenes=['intro','hall','gallery','hall','studio','spoken','technical','hall','sky']
+const sequence=[...tourScenes,'prints','blender'],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
+let step=0,busy=false,printIndex=0
+const inCollection=()=>step>=tourScenes.length
 function labels(){
-back.hidden=!step;next.hidden=step===sequence.length-1
+back.hidden=!step
+back.textContent=inCollection()?'Back to projects':'Back'
+next.hidden=step>=tourScenes.length-1
+back.classList.toggle('returnGallery',inCollection())
 next.innerHTML=(sequence[step]==='hall'?'Open door':step? 'Continue':'<i></i>'+(matchMedia('(pointer:coarse)').matches?'Swipe up':'Scroll')+' to explore')
 }
 labels()
@@ -45,21 +50,48 @@ busy=true
 const prev=$('#'+sequence[step]),dest=$('#'+sequence[n]),enter=sequence[step]==='hall'&&n===step+1,forward=n>step
 tone(n)
 if(enter&&!reduce){door.classList.add('open');await new Promise(r=>setTimeout(r,620))}
-const options={duration:reduce?1:630,easing:'cubic-bezier(.55,.02,.35,1)',fill:'both'}
+const options={duration:reduce?1:(inCollection()||n>=tourScenes.length?310:630),easing:'cubic-bezier(.55,.02,.35,1)',fill:'both'}
 await prev.animate([{opacity:1,transform:'none'},{transform:enter?'scale(4)':forward?'scale(1.95) translateX(-23%)':'scale(.42)',opacity:0}],options).finished
 prev.hidden=true;door.classList.remove('open')
-if(sequence[n]==='hall'){const room=sequence.slice(0,n).filter(x=>x==='hall').length;$('h1').textContent=['THE GALLERY','PRINT ROOM','THE STUDIO','CONTACT US'][room];$('.wood').innerHTML='<b>'+sketch(room%3)+'</b><b>'+sketch((room+1)%3)+'</b>'}
+if(sequence[n]==='hall'){const room=sequence.slice(0,n).filter(x=>x==='hall').length;$('h1').textContent=['THE GALLERY','THE STUDIO','CONTACT US'][room];$('.wood').innerHTML='<b>'+sketch(room%3)+'</b><b>'+sketch((room+1)%3)+'</b>'}
 step=n;dest.hidden=false;labels();syncGallery()
 await dest.animate([{opacity:0,transform:forward?'translateX('+(sequence[n]==='hall'?'-24%':'0')+') scale(.4)':'scale(2)'},{opacity:1,transform:'none'}],options).finished
 dest.getAnimations().forEach(a=>a.cancel());busy=false;scheduleTour()
 }
-next.onclick=door.onclick=()=>go(step+1);back.onclick=()=>go(step-1)
-let last=0,startY
-onwheel=e=>{if(modal.open||Math.abs(e.deltaY)<5)return;let now=performance.now();if(now-last>180)go(step+Math.sign(e.deltaY));last=now}
-ontouchstart=e=>startY=e.touches[0].clientY
-ontouchend=e=>{let dy=startY-e.changedTouches[0].clientY;if(!modal.open&&Math.abs(dy)>42)go(step+Math.sign(dy))}
-onkeydown=e=>{if(modal.open)return;if(['ArrowDown','ArrowRight','PageDown'].includes(e.key))go(step+1);if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))go(step-1)}
-$('#studio').onpointermove=e=>{e.currentTarget.style.setProperty('--x',e.clientX+'px');e.currentTarget.style.setProperty('--y',e.clientY+'px')}
+next.onclick=door.onclick=()=>go(step+1);back.onclick=()=>go(inCollection()?2:step-1)
+let last=-Infinity,startY,startX
+function browse(direction){
+ if(busy)return
+ if(modal.open){
+  if(document.querySelector('.largeRender'))inspectRender((featured+direction+3)%3)
+  else if(document.querySelector('.printview'))enlarge((printIndex+direction+3)%3)
+  return
+ }
+ if(inCollection()){
+  if(sequence[step]==='blender')selectRender((featured+direction+3)%3)
+  else enlarge(direction>0?0:2)
+ }else if(step+direction<tourScenes.length)go(step+direction)
+}
+onwheel=e=>{
+ if(modal.open||Math.abs(e.deltaY)<5)return
+ const now=performance.now()
+ if(now-last>350)browse(Math.sign(e.deltaY))
+ last=now
+}
+ontouchstart=e=>{startY=e.touches[0].clientY;startX=e.touches[0].clientX}
+ontouchend=e=>{
+ const dx=startX-e.changedTouches[0].clientX,dy=startY-e.changedTouches[0].clientY
+ const horizontal=Math.abs(dx)>Math.abs(dy)
+ if(modal.open&&!horizontal)return
+ const distance=horizontal?dx:dy
+ if(Math.abs(distance)>45)browse(Math.sign(distance))
+}
+onkeydown=e=>{
+ if(modal.open&&!document.querySelector('.largeRender,.printview'))return
+ if(e.key==='Escape'&&!modal.open&&inCollection())return go(2)
+ if(['ArrowDown','ArrowRight','PageDown'].includes(e.key))browse(1)
+ if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))browse(-1)
+}
 
 const toolsUsed=[
  ['Graphics','Typography, colour and layout','Orbit, Drift and Echo explore how simple shapes and lettering can suggest movement.'],
@@ -71,9 +103,9 @@ function toolkit(i=0){
  show('<h2>My tools</h2><div class="skills">'+many(3,j=>'<button aria-pressed="'+(j===i)+'" onclick="toolkit('+j+')">'+toolsUsed[j][0]+'</button>')+'</div>'+sketch(i)+'<strong>'+tool[1]+'</strong><p>'+tool[2]+'</p><button class="view" onclick="project('+i+')">View '+projects[i][0]+'</button>')
 }
 function project(i){
- if(i===0)return go(4)
- if(i===2)return go(5)
- show(sketch(i)+'<h2>'+projects[i][0]+'</h2><p>'+projects[i][2]+'</p><div class="switcher"><button onclick="toolkit('+i+')">Tools used</button><button onclick="project('+(i+1)%3+')">Next project</button></div>')
+ if(i===0)return go(9)
+ if(i===2)return go(10)
+ show(sketch(i)+'<h2>'+projects[i][0]+'</h2><p>'+projects[i][2]+'</p><div class="switcher"><button onclick="toolkit('+i+')">Tools used</button><button onclick="go(2)">Back to projects</button></div>')
 }
 const theme=$('#theme')
 let playing=!reduce,timer
@@ -81,9 +113,9 @@ function scheduleTour(){
  clearTimeout(timer)
  const active=playing&&!document.hidden&&!modal.open
  
- if(!active||busy)return
- const duration=[10500,3400,9500,3400,10500,15500,3400,9000,8500,11000,3400,15000][step]
- timer=setTimeout(()=>{if(playing&&!document.hidden&&!modal.open)go((step+1)%sequence.length,true)},duration)
+ if(!active||busy||inCollection())return
+ const duration=[10500,3400,12500,3400,9000,8500,11000,3400,15000][step]
+ timer=setTimeout(()=>{if(playing&&!document.hidden&&!modal.open)go((step+1)%tourScenes.length,true)},duration)
 }
 function stopTour(){playing=false;scheduleTour()}
 document.addEventListener('visibilitychange',scheduleTour)
@@ -110,7 +142,7 @@ let featured=0,rotateTimer
 $('#frames').innerHTML=renders.map(([file,title,category,alt],i)=>
  '<button class="render" aria-label="Enlarge '+title+'" onclick="inspectRender('+i+')"><img src="'+file+'" alt="'+alt+'"></button>').join('')
 $('#choices').innerHTML=renders.map(([file,title,category],i)=>
- '<button onclick="selectRender('+i+')" aria-label="'+title+'">'+['Character','Jewellery','Stadium'][i]+'</button>').join('')
+ '<button onclick="selectRender('+i+')" aria-label="'+title+'"><img src="'+file+'" alt="">'+['Character','Jewellery','Stadium'][i]+'</button>').join('')
 function displayRender(i){
  featured=i
  all('.render').forEach((card,n)=>{
@@ -121,13 +153,14 @@ function displayRender(i){
  })
  all('#choices button').forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
  $('#caption').textContent=renders[i][1]
+ if(!reduce)$('#caption').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})
 }
 function syncGallery(){
  clearInterval(rotateTimer)
  if(sequence[step]!=='blender')return
  displayRender(0)
  if(!reduce)rotateTimer=setInterval(()=>{
-  if(!document.hidden&&!modal.open)displayRender((featured+1)%3)
+  if(!document.hidden&&!modal.open&&!busy)displayRender((featured+1)%3)
  },5450)
 }
 function selectRender(i){
