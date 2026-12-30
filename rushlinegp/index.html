@@ -4649,8 +4649,8 @@ const RATIOS = [0, 15, 28, 39, 50, 61, 72, 82];
 const DEFAULT_LAPS = 12,
   MAX_LAPS = 18;
 const TICK = 1 / 90;
-const LEVELS = ['Club', 'Pro', 'Elite', 'Extreme'];
-const EXTREME = LEVELS.indexOf('Extreme');
+const LEVELS = ['Club', 'Pro', 'Elite', 'Extreme+'];
+const EXTREME = LEVELS.indexOf('Extreme+');
 function gear(v) {
   return RATIOS.filter((s) => v >= s).length;
 }
@@ -4697,6 +4697,7 @@ class Race {
         kick: 0,
         charge: 1,
         drift: false,
+        slide: 0,
         air: false,
         finish: Infinity,
         ghost: 0,
@@ -4721,6 +4722,7 @@ class Race {
     // Keep the current lane when resetting in a room.
     if (!this.online) p.x = 0;
     p.h = p.dir = p.v = p.accel = 0;
+    p.slide = 0;
     p.ghost = this.online ? 0 : 2;
     p.cool = 3;
     this.notify(this.online ? 'Car reset' : 'Reset  /  2s collision shield');
@@ -4749,11 +4751,19 @@ class Race {
     const load = (speed * speed * Math.abs(k)) / spec.grip;
     const limit = hard ? 63 : 44;
     const skid = clamp((load - limit) / 48, 0, 1);
+    // In Extreme, entering a corner well beyond tyre grip washes the car
+    // wide and costs acceleration until the tyres hook up again. This applies
+    // equally to all 18 cars and leaves time trials and online physics alone.
+    if (!this.online && this.config.mode !== 2 && this.config.level === EXTREME) {
+      const overload = clamp((load - (hard ? 116 : 96)) / 25, 0, 1);
+      p.slide = Math.max(p.slide - dt * 1.32, overload);
+    }
+    const slide = p.slide;
     const thrust = u.gas || p.boost ? spec.power * (1 - 0.57 * (speed / spec.top) ** 2) : 0;
     let accel = thrust - (p.brake ? 34 : 1.5) - 0.000745 * speed ** 2 + (p.boost ? 18 : 0) + (p.air ? 2 : 0);
     if (edge) accel -= speed * 0.27;
     if (hard) accel -= 7;
-    accel -= skid * 18 + Math.abs(p.dir) * speed * 0.032;
+    accel -= skid * 18 + slide * 14 + Math.abs(p.dir) * speed * 0.032;
     accel -= Math.max(0, speed - spec.top - (p.boost ? 14 : 0)) * 1.85;
     p.v = clamp(speed + dt * accel, 0, spec.top + 16);
     if (this.online) p.accel = dt > 0 ? (p.v - speed) / dt : 0;
@@ -4761,7 +4771,7 @@ class Race {
     // Progressive steering helps centre the car when the player releases a key.
     p.dir = mix(p.dir, steer, 1 - Math.exp(-10 * dt));
     const turn = (hard ? 1.75 : 1.18) * spec.grip * clamp(1.15 - speed * 0.005, 0.68, 1);
-    const push = k * speed * (1 - this.assist + skid * 0.31);
+    const push = k * speed * (1 - this.assist + skid * 0.31 + slide * 0.3);
     const change = p.dir * turn * Math.min(1, speed / 10) - push - p.h * (hard ? 3.95 : 5.55);
     p.h = clamp(p.h + dt * change, -0.7, 0.7);
     p.x += dt * p.v * Math.sin(p.h);
@@ -4769,32 +4779,56 @@ class Race {
     if (p.blocked && speed < 5 && (u.gas || p.boost)) p.x += dt * p.dir * (5 - speed) * 0.81;
     p.blocked = false;
   }
-  // Plan in metres. The braking envelope looks through the next sequence of
-  // corners, so an open first turn doesn't hide a tight second apex.
+  // Compute the speed each car can carry through the racing line. Work
+  // backwards to find the last braking point, including the start-line seam.
+  // Cache by chassis so all 17 drivers can plan at a high rate without
+  // repeatedly scanning long stretches of the same track.
+  extremeProfile(spec) {
+    this.profiles ??= new Map();
+    if (this.profiles.has(spec)) return this.profiles.get(spec);
+    const { path, N, step } = this.road;
+    const speed = new Float32Array(N);
+    const line = new Float32Array(N);
+    const load = 95 * spec.grip;
+    const reach = this.road.width - 1.5;
+    for (let i = 0; i < N; i++) {
+      const k = path[i].k;
+      const bend = (path[wrap(i - 8, N)].k + 2 * k + path[(i + 8) % N].k) / 4;
+      line[i] = reach * Math.tanh(bend * 375);
+      speed[i] = Math.min(spec.top + 16, Math.sqrt(load / Math.max(0.0001, Math.abs(k))));
+    }
+    // Tyre scrub and aerodynamic drag add to braking at race speed.
+    for (let i = 2 * N - 1; i >= 0; i--) {
+      const at = i % N;
+      const next = speed[(at + 1) % N];
+      speed[at] = Math.min(speed[at], Math.sqrt(next * next + 2 * 38 * step));
+    }
+    const profile = { speed, line };
+    this.profiles.set(spec, profile);
+    return profile;
+  }
   planExtreme(p) {
     const r = this.road,
       v = p.v,
       spec = p.car;
     const limit = r.width - 1.31;
-    const skill = 1 - (1 - p.skill) * 0.32;
-    let cap = spec.top + 14;
-    const grip = (64 + ((p.id * 7) % 5)) * spec.grip * skill * skill;
-    let clear = true;
-    for (let m = 0; m <= 156; m += 6) {
-      const bend = Math.abs(r.sample(p.d + m).k);
-      if (bend < 0.0001) continue;
-      const entry = Math.sqrt(grip / bend + 2 * 32 * Math.max(m - 4, 0));
-      cap = Math.min(cap, entry);
-      if (entry < v + 9 && m < 80) clear = false;
-    }
+    const profile = this.extremeProfile(spec);
+    const read = (arr, metres) => {
+      const f = wrap(p.d + metres, r.L) / r.step;
+      const i = Math.floor(f);
+      return mix(arr[i % r.N], arr[(i + 1) % r.N], f - i);
+    };
+    const skill = 1 - (1 - p.skill) * 0.085;
+    const cap = read(profile.speed, 0.066 * v) * skill;
+    const exitSpeed = read(profile.speed, Math.max(12, 0.49 * v)) * skill;
     const apex = r.sample(p.d + v * 0.48).k;
-    const approach = r.sample(p.d + v * 1.34).k;
-    const arc = clamp(apex * 480 - approach * 176, -3.75, 3.75);
-    const bias = 0.64 * Math.sin(p.id * 4.03);
-    let target = mix(p.startX, arc + bias, clamp((p.d - 12) / 137, 0, 1));
+    const approach = r.sample(p.d + v * 1.17).k;
+    const arc = read(profile.line, v * 0.47);
+    const bias = 0.24 * Math.sin(p.id * 4.03);
+    let target = mix(p.startX, arc + bias, clamp((p.d - 12) / 111, 0, 1));
     let front = null,
-      ahead = 36,
-      behind = 24,
+      ahead = 43,
+      behind = 34,
       challenger = null;
     let left = -limit,
       right = limit,
@@ -4815,15 +4849,17 @@ class Race {
         obstruction = q;
         dist = ds;
       }
-      if (Math.abs(ds) < 6.2 || fastClose) {
-        const space = fastClose ? 3.16 : 2.54;
+      const beside = Math.abs(ds) < 6.5 || (Math.abs(ds) < 10 && Math.abs(ds + (q.v - v) * 0.48) < 6.2);
+      if (beside || fastClose) {
+        const space = fastClose ? 3.16 : 2.71;
         const goRight = fastClose && Math.abs(dx) < 2.5 ? q.x < 0 : dx < 0 || (dx === 0 && q.id < p.id);
         if (goRight) left = Math.max(left, q.x + space);
         else right = Math.min(right, q.x - space);
       }
-      if (ds > 0 && Math.abs(dx) < 2.31) {
-        const room = ds - 6.15 - 0.085 * gaining;
-        const safe = q.v + Math.min(1.68 * room, Math.sqrt(54 * Math.max(0, room)));
+      const nextGap = dx + (q.v * Math.sin(q.h) - v * Math.sin(p.h)) * 0.28;
+      if (ds > 0 && (Math.abs(dx) < 2.31 || (Math.abs(dx) < 3.4 && Math.abs(nextGap) < 2.24))) {
+        const room = ds - 6.05 - 0.115 * gaining;
+        const safe = q.v + Math.min(2.05 * room, Math.sqrt(58 * Math.max(0, room)));
         trafficCap = Math.min(trafficCap, Math.max(5, safe));
       }
       if (ds > 0 && ds < ahead && Math.abs(dx) < 2.38) {
@@ -4836,20 +4872,24 @@ class Race {
       }
     }
     const closing = front ? v - front.v : 0;
-    const launch = p.d < -5 && v < 28;
-    const attack = front && !launch && ahead < clamp(13 + closing * 1.21, 11, 32) && closing > -1.25;
+    const launch = p.d < -5 && v < 21;
+    const attack =
+      front && !launch && ahead < clamp(12 + closing * 1.43, 11, 37) && (closing > -0.45 || p.charge > 0.19);
     if (attack && p.pass <= 0) {
       let best = -Infinity;
       // Check both passing lanes, including a faster car arriving from behind.
       for (const side of [-1, 1]) {
-        const lane = front.x + side * 3.02;
+        const cut = clamp(Math.sin(front.h) * front.v * 0.32, -1.12, 1.12);
+        const lane = front.x + side * 2.91 + cut;
         if (lane < left || lane > right) continue;
         let score = -Math.abs(lane - target) * 0.38 - Math.abs(lane - p.x) * 0.17;
+        if (Math.abs(approach) > 0.003 && Math.sign(approach) === side) score += 1.2;
         for (const q of this.field) {
           if (q === p || q === front || q.ghost > 0 || isFinite(q.finish)) continue;
           const ds = gap(q, p, r.L);
-          if (Math.abs(q.x - lane) < 2.42 && Math.abs(ds) < 32) {
-            const projected = ds + (q.v - v) * 0.65;
+          const line = q.x + clamp(Math.sin(q.h) * q.v * 0.35, -1.8, 1.8);
+          if (Math.min(Math.abs(q.x - lane), Math.abs(line - lane)) < 2.42 && Math.abs(ds) < 36) {
+            const projected = ds + (q.v - v) * 0.82;
             if (Math.abs(ds) < 7 || Math.abs(projected) < 8 || ds * projected < 0) score = -Infinity;
             else score -= 10 / Math.abs(projected);
           }
@@ -4857,26 +4897,26 @@ class Race {
         if (score > best) {
           best = score;
           p.lane = lane;
-          p.pass = 1.14;
+          p.pass = clamp((ahead + 5) / Math.max(11, closing + 5), 0.75, 1.48);
         }
       }
     }
     if (p.pass > 0) target = p.lane;
-    else if (!launch && front && ahead > 14 && ahead < 27 && closing >= -0.4 && Math.abs(apex) < 0.005) {
+    else if (!launch && front && ahead > 10 && ahead < 32 && closing >= -1.1 && Math.abs(apex) < 0.006) {
       // Tuck into the tow before pulling out to pass.
       target = front.x;
     } else if (
-      !front &&
+      (!front || ahead > 20) &&
       challenger &&
-      behind > 8 &&
-      challenger.v > v + 1.2 &&
+      behind > 9 &&
+      challenger.v > v + 0.55 &&
       p.guard <= this.time &&
       Math.abs(approach) > 0.003
     ) {
       // One defensive move toward the inside. No weaving as the gap closes.
-      p.lane = Math.sign(approach) * 3.65;
-      p.pass = 0.82;
-      p.guard = this.time + 3.2;
+      p.lane = Math.sign(approach) * (limit - 0.22);
+      p.pass = 1.02;
+      p.guard = this.time + 2.65;
       target = p.lane;
     }
     p.line = left <= right ? clamp(target, left, right) : clamp(p.x, -limit, limit);
@@ -4890,22 +4930,30 @@ class Race {
       p.line = clamp(p.line, -limit, limit);
     }
     const finish = r.L * this.laps - p.d;
-    const attacking = p.pass > 0 || (challenger && behind < 14);
-    const sprint = finish < Math.max(v, 40) * p.charge * 4.1;
-    const reserve = p.boost ? 0.01 : attacking ? 0.11 : 0.46 + 0.035 * (p.id % 5);
-    const enough = p.charge > (sprint ? 0.09 : reserve);
-    p.deploy = enough && v > 22 && (sprint || (clear && (attacking || v < spec.top - 2 || p.boost)));
-    p.pace = Math.min(cap, spec.top * skill + (p.deploy ? 14 : 0));
-    if (trafficCap < p.pace) {
-      p.pace = trafficCap;
-      p.deploy = false;
-    }
+    const pressure = challenger && behind < 22 && challenger.v > v - 1.8;
+    const fighting = p.pass > 0 || pressure;
+    const sprint = finish < Math.max(v, 40) * p.charge * 4.1 + 20;
+    const opening = p.d < 110 && v > 6;
+    const exiting = v < spec.top - 4 && exitSpeed > v + 6;
+    // Bank a burst for the run to the line, even in a close fight.
+    const lastSector = finish < Math.min(950, r.L * 0.32);
+    const reserve = sprint ? 0.005 : lastSector ? 0.26 : p.boost ? 0.008 : fighting || exiting ? 0.105 : 0.22;
+    // Save energy while drafting, attack as soon as a passing lane opens
+    // and use the remaining charge on the final run to the flag.
+    const inTow = p.air && front && ahead < 17 && Math.abs(p.x - front.x) < 1.45 && !pressure;
+    p.pace = Math.min(cap, trafficCap);
+    p.deploy =
+      p.charge > reserve &&
+      v > 6 &&
+      p.pace > v + 0.6 &&
+      (sprint ||
+        (!inTow && exitSpeed > v + 2 && (opening || exiting || fighting || v < spec.top + 5 || p.boost)));
   }
   extremeRival(p, dt, k) {
     p.pass = Math.max(0, p.pass - dt);
     p.plan -= dt;
     if (p.plan <= 0) {
-      p.plan = 0.048 + 0.004 * (p.id % 4);
+      p.plan = 0.025 + 0.002 * (p.id % 4);
       this.planExtreme(p);
     }
     // Use the same controls, tyre limits, battery and engine as the player.
@@ -4914,16 +4962,16 @@ class Race {
       bend = this.road.sample(p.d + 0.13 * v).k;
     const skid = clamp(((v * v * Math.abs(bend)) / p.car.grip - 44) / 48, 0, 1);
     const turn = 1.18 * p.car.grip * clamp(1.15 - v * 0.005, 0.68, 1);
-    const heading = clamp(((p.line - p.x) * 2.25) / Math.max(v, 16), -0.169, 0.169);
+    const heading = clamp(((p.line - p.x) * 3.05) / Math.max(v, 16), -0.187, 0.187);
     const steer =
-      (bend * v * (1 - this.assist + skid * 0.31) + 5.55 * heading + 1.7 * (heading - p.h)) / turn;
+      (bend * v * (1 - this.assist + skid * 0.31) + 5.55 * heading + 2.1 * (heading - p.h)) / turn;
     this.drive(
       p,
       dt,
       {
         steer: clamp(steer, -1, 1),
-        gas: v < p.pace + 0.04,
-        brake: v > p.pace + 1.3,
+        gas: v < p.pace + 0.2,
+        brake: v > p.pace + 0.95,
         boost: p.deploy && v < p.pace - 0.2,
       },
       k,
@@ -4991,6 +5039,18 @@ class Race {
     const side = 2.16 - Math.abs(dx),
       end = 2.49 * (p.car.length + q.car.length) - Math.abs(dz);
     if (side <= 0 || end <= 0) return;
+    // Stop behind a parked car without shoving it across the timing line.
+    // The blocked driver can still steer out and pull away.
+    if (this.config.level === EXTREME && this.time > 3 && (p.v < 1 || q.v < 1)) {
+      const front = dz > 0 ? p : q,
+        back = dz > 0 ? q : p;
+      if (front.v < 1 && back.v >= front.v) {
+        back.d -= end;
+        back.v = front.v;
+        back.blocked = true;
+        return;
+      }
+    }
     if (side < end * 0.78) {
       const dir = Math.sign(dx) || 1;
       p.x += side * dir * 0.51;
@@ -5003,8 +5063,14 @@ class Race {
       const impact = Math.max(0, back.v - front.v);
       back.d -= end * 0.78;
       front.d += end * 0.22;
-      back.v -= impact * 0.71;
-      front.v += Math.min(impact * 0.32, 4);
+      if (this.config.level === EXTREME) {
+        // Bump-drafting cannot push a driver past the car's speed limit.
+        back.v -= impact;
+        if (back.v < 5) back.blocked = true;
+      } else {
+        back.v -= impact * 0.71;
+        front.v += Math.min(impact * 0.32, 4);
+      }
       if ((!p.id || !q.id) && impact > 4) this.hit = 0.24;
     }
   }
@@ -5819,7 +5885,7 @@ const sparks = (() => {
   };
 })();
 function tyreSmoke(g, p) {
-  if ((p.drift || p.brake) && p.v > 14 && g.time >= g.nextPuff) {
+  if ((p.drift || p.brake || p.slide > 0.35) && p.v > 14 && g.time >= g.nextPuff) {
     for (const sign of [-1, 1]) {
       const dot = spray[g.puff++ % spray.length];
       const q = g.road.sample(p.d - 1.45, p.x + sign * 0.92 - p.h * 1.5);
@@ -5911,7 +5977,11 @@ function hud() {
     $('event').textContent =
       (g.config.mode === 1 ? 'GP 0' + (g.round + 1) + ' / 04  ·  ' : '') +
       CIRCUITS[g.index].name +
-      (g.online ? ' · LIVE' : g.config.mode !== 2 && g.config.level === EXTREME ? ' · Extreme' : '');
+      (g.online
+        ? ' · LIVE'
+        : g.config.mode !== 2 && g.config.level === EXTREME
+          ? ' · ' + LEVELS[EXTREME]
+          : '');
     $('lap').innerHTML = 'Lap ' + Math.min(g.splits.length + 1, g.laps) + ' <small>/ ' + g.laps + '</small>';
     $('position').innerHTML =
       g.config.mode === 2 ? 'Trial' : order.indexOf(p) + 1 + ' <small>/ ' + order.length + '</small>';
@@ -5974,6 +6044,7 @@ function hud() {
   $('driveHelp').textContent = t < 1 ? 'WASD / Arrows  ·  Space boost  ·  V camera' : '';
   let hint = '';
   if (g.until > t) hint = g.message;
+  else if (p.slide > 0.25) hint = 'Grip lost  ·  Ease off';
   else if (p.v > 24) {
     let sharp = 0;
     for (let n = 5; n < 1.42 * p.v; n += 5) {
@@ -6381,7 +6452,7 @@ function controls() {
         ([name, key]) => '<div class="result"><strong>' + name + '</strong><small>' + key + '</small></div>',
       )
       .join('') +
-      '<p>Follow a rival closely to charge boost. Drift to turn tighter at a cost in speed. Tap the steering keys through gentle bends.</p><p>The top ten score Grand Prix points. Win a race for 25 points. Highest total after four rounds wins. Press V for chase, high chase, onboard and shoulder views.</p>',
+      '<p>Follow a rival closely to charge boost. Drift to turn tighter at a cost in speed. In Extreme+, brake before sharp turns to keep grip. Save boost for the exit.</p><p>The top ten score Grand Prix points. Win a race for 25 points. Highest total after four rounds wins. Press V for chase, high chase, onboard and shoulder views.</p>',
     [['Back to garage', garage]],
   );
 }
